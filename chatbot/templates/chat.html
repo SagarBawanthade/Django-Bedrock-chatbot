@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>AI Chatbot</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Animated background particles */
+        body::before {
+            content: '';
+            position: absolute;
+            width: 200%;
+            height: 200%;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1200"><circle cx="100" cy="100" r="2" fill="rgba(255,255,255,0.3)"/><circle cx="300" cy="200" r="2" fill="rgba(255,255,255,0.3)"/><circle cx="500" cy="150" r="2" fill="rgba(255,255,255,0.3)"/><circle cx="700" cy="300" r="2" fill="rgba(255,255,255,0.3)"/><circle cx="900" cy="250" r="2" fill="rgba(255,255,255,0.3)"/><circle cx="200" cy="400" r="2" fill="rgba(255,255,255,0.3)"/><circle cx="400" cy="500" r="2" fill="rgba(255,255,255,0.3)"/><circle cx="600" cy="450" r="2" fill="rgba(255,255,255,0.3)"/><circle cx="800" cy="550" r="2" fill="rgba(255,255,255,0.3)"/><circle cx="1000" cy="500" r="2" fill="rgba(255,255,255,0.3)"/></svg>');
+            animation: float 20s infinite linear;
+        }
+
+        @keyframes float {
+            0% { transform: translate(-50%, -50%) rotate(0deg); }
+            100% { transform: translate(-50%, -50%) rotate(360deg); }
+        }
+
+        .chat-container {
+            width: 450px;
+            height: 650px;
+            background: rgba(20, 20, 40, 0.95);
+            backdrop-filter: blur(20px);
+            border-radius: 25px;
+            box-shadow: 
+                0 25px 50px -12px rgba(0, 0, 0, 0.5),
+                0 0 100px rgba(100, 126, 234, 0.3),
+                inset 0 0 30px rgba(255, 255, 255, 0.05);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            position: relative;
+        }
+
+        /* Header */
+        .chat-header {
+            background: linear-gradient(135deg, rgba(100, 126, 234, 0.3), rgba(118, 75, 162, 0.3));
+            padding: 20px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            position: relative;
+        }
+
+        .ai-status {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .ai-avatar {
+            width: 45px;
+            height: 45px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            box-shadow: 0 0 20px rgba(100, 126, 234, 0.5);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); box-shadow: 0 0 20px rgba(100, 126, 234, 0.5); }
+            50% { transform: scale(1.05); box-shadow: 0 0 30px rgba(100, 126, 234, 0.8); }
+        }
+
+        .ai-info {
+            flex: 1;
+        }
+
+        .ai-name {
+            color: white;
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .ai-typing {
+            color: #00ff88;
+            font-size: 13px;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .ai-typing.active {
+            opacity: 1;
+        }
+
+        .typing-dots {
+            display: inline-block;
+        }
+
+        .typing-dots span {
+            display: inline-block;
+            width: 4px;
+            height: 4px;
+            background: #00ff88;
+            border-radius: 50%;
+            margin: 0 2px;
+            animation: typing-bounce 1.4s infinite;
+        }
+
+        .typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes typing-bounce {
+            0%, 60%, 100% { transform: translateY(0); }
+            30% { transform: translateY(-10px); }
+        }
+
+        /* Messages area */
+        .messages {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .messages::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .messages::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .messages::-webkit-scrollbar-thumb {
+            background: rgba(100, 126, 234, 0.5);
+            border-radius: 3px;
+        }
+
+        .message {
+            max-width: 75%;
+            padding: 12px 16px;
+            border-radius: 18px;
+            word-wrap: break-word;
+            animation: slideIn 0.3s ease-out;
+            position: relative;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .user {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            align-self: flex-end;
+            box-shadow: 0 5px 15px rgba(100, 126, 234, 0.3);
+            margin-left: auto;
+        }
+
+        .bot {
+            background: rgba(255, 255, 255, 0.08);
+            color: #e0e0e0;
+            align-self: flex-start;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .bot.typing-effect {
+            position: relative;
+            overflow: hidden;
+        }
+
+        .bot.typing-effect::after {
+            content: '|';
+            position: absolute;
+            right: 2px;
+            animation: blink 1s infinite;
+            color: #00ff88;
+        }
+
+        @keyframes blink {
+            0%, 50% { opacity: 1; }
+            51%, 100% { opacity: 0; }
+        }
+
+        /* Typing indicator bubble */
+        .typing-indicator {
+            display: none;
+            align-self: flex-start;
+            background: rgba(255, 255, 255, 0.08);
+            padding: 15px 20px;
+            border-radius: 18px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            animation: slideIn 0.3s ease-out;
+        }
+
+        .typing-indicator.active {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .typing-indicator span {
+            width: 8px;
+            height: 8px;
+            background: #00ff88;
+            border-radius: 50%;
+            animation: typing-bounce 1.4s infinite;
+        }
+
+        /* Input container */
+        .input-container {
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.3);
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        input {
+            flex: 1;
+            padding: 14px 18px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 25px;
+            color: white;
+            font-size: 15px;
+            outline: none;
+            transition: all 0.3s;
+        }
+
+        input::placeholder {
+            color: rgba(255, 255, 255, 0.4);
+        }
+
+        input:focus {
+            background: rgba(255, 255, 255, 0.12);
+            border-color: rgba(100, 126, 234, 0.5);
+            box-shadow: 0 0 20px rgba(100, 126, 234, 0.2);
+        }
+
+        button {
+            padding: 14px 24px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border: none;
+            border-radius: 25px;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 5px 15px rgba(100, 126, 234, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        button::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(100, 126, 234, 0.5);
+        }
+
+        button:active::before {
+            width: 300px;
+            height: 300px;
+        }
+
+        /* Glow effect for new messages */
+        @keyframes messageGlow {
+            0% { box-shadow: 0 0 0 0 rgba(100, 126, 234, 0.7); }
+            100% { box-shadow: 0 0 0 10px rgba(100, 126, 234, 0); }
+        }
+
+        .message.new {
+            animation: slideIn 0.3s ease-out, messageGlow 0.6s ease-out;
+        }
+    </style>
+</head>
+<body>
+    <div class="chat-container">
+        <div class="chat-header">
+            <div class="ai-status">
+                <div class="ai-avatar">🤖</div>
+                <div class="ai-info">
+                    <div class="ai-name">AI Assistant</div>
+                    <div class="ai-typing" id="aiTypingStatus">
+                        <span class="typing-dots">
+                            <span></span><span></span><span></span>
+                        </span> typing...
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="messages" id="messages">
+            <!-- Messages will appear here -->
+        </div>
+        
+        <div class="input-container">
+            <input type="text" id="userInput" placeholder="Type your message..." onkeypress="if(event.key==='Enter') sendMessage()">
+            <button onclick="sendMessage()">Send ✨</button>
+        </div>
+    </div>
+
+    <script>
+        let isTyping = false;
+
+        async function sendMessage() {
+            if (isTyping) return;
+            
+            let input = document.getElementById("userInput");
+            let message = input.value.trim();
+            if (!message) return;
+
+            // Show user message with animation
+            addMessage(message, "user");
+            input.value = "";
+
+            // Show typing indicator
+            showTypingIndicator();
+
+            // Call Django API
+            try {
+                let response = await fetch("/chat/api/", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "X-CSRFToken": getCookie("csrftoken")
+                    },
+                    body: JSON.stringify({ message: message })
+                });
+
+                let data = await response.json();
+
+                // Hide typing indicator
+                hideTypingIndicator();
+
+                // Show bot reply with typing animation
+                if (data.reply) {
+                    await addBotMessage(data.reply);
+                } else {
+                    await addBotMessage("⚠️ No reply from server");
+                }
+            } catch (error) {
+                hideTypingIndicator();
+                await addBotMessage("⚠️ Connection error. Please try again.");
+            }
+        }
+
+        function addMessage(text, sender) {
+            let messagesDiv = document.getElementById("messages");
+            let msg = document.createElement("div");
+            msg.className = `message ${sender} new`;
+            msg.textContent = text;
+            messagesDiv.appendChild(msg);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+            
+            // Remove 'new' class after animation
+            setTimeout(() => msg.classList.remove('new'), 600);
+        }
+
+        async function addBotMessage(text) {
+            let messagesDiv = document.getElementById("messages");
+            let msg = document.createElement("div");
+            msg.className = "message bot new typing-effect";
+            messagesDiv.appendChild(msg);
+            
+            // Typing animation
+            isTyping = true;
+            let index = 0;
+            let typingSpeed = 30; // milliseconds per character
+            
+            async function typeCharacter() {
+                if (index < text.length) {
+                    msg.textContent = text.substring(0, index + 1);
+                    index++;
+                    messagesDiv.scrollTop = messagesDiv.scrollHeight;
+                    setTimeout(typeCharacter, typingSpeed);
+                } else {
+                    msg.classList.remove('typing-effect');
+                    isTyping = false;
+                }
+            }
+            
+            await typeCharacter();
+        }
+
+        function showTypingIndicator() {
+            let typingStatus = document.getElementById("aiTypingStatus");
+            typingStatus.classList.add("active");
+        }
+
+        function hideTypingIndicator() {
+            let typingStatus = document.getElementById("aiTypingStatus");
+            typingStatus.classList.remove("active");
+        }
+
+        // CSRF token helper for Django
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== "") {
+                let cookies = document.cookie.split(";");
+                for (let i = 0; i < cookies.length; i++) {
+                    let cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + "=")) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+
+        // Welcome message on load
+        window.onload = function() {
+            setTimeout(() => {
+                addBotMessage("Hello! I'm your AI assistant. How can I help you today?");
+            }, 500);
+        }
+    </script>
+</body>
+</html>
